@@ -111,10 +111,18 @@ export const ensureDefaultAdmin = async () => {
 
   const existing = await User.findOne({ email: adminEmail });
   if (existing) {
+    let changed = false;
     if (existing.role !== 'admin') {
       existing.role = 'admin';
+      changed = true;
+    }
+    if (process.env.ADMIN_NAME && existing.name !== adminName) {
+      existing.name = adminName;
+      changed = true;
+    }
+    if (changed) {
       await existing.save();
-      console.log(`Updated existing user ${adminEmail} to admin role.`);
+      console.log(`Updated existing admin account ${adminEmail} (name: ${existing.name}).`);
     }
     return;
   }
