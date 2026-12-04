@@ -15,6 +15,7 @@ const PupaOrganizationSchema = new mongoose.Schema({
   },
   industry: {
     type: String,
+
     default: 'Corporate',
   },
   organizationType: {
