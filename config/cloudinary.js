@@ -21,6 +21,14 @@ if (isCloudinaryConfigured) {
     api_key: apiKey,
     api_secret: apiSecret,
   });
+  console.log(`[Cloudinary] Active (cloud_name: ${cloudName})`);
+} else {
+  const missing = [
+    !cloudName && 'CLOUDINARY_CLOUD_NAME',
+    !apiKey && 'CLOUDINARY_API_KEY',
+    !apiSecret && 'CLOUDINARY_API_SECRET',
+  ].filter(Boolean);
+  console.warn(`[Cloudinary] Not configured (missing: ${missing.join(', ')}). Falling back to local /uploads.`);
 }
 
 // Local disk fallback when Cloudinary credentials are not set in .env
