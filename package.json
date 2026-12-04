@@ -1,0 +1,26 @@
+{
+  "name": "pupa-standalone-be",
+  "version": "1.0.0",
+  "description": "Standalone backend for PUPA Transformation Platform",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed:admin": "node scripts/seedAdmin.js",
+    "seed:clients": "node scripts/seedGeneralClients.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cloudinary": "^1.41.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.9.5",
+    "multer": "^1.4.5-lts.1",
+    "multer-storage-cloudinary": "^4.0.0",
+    "streamifier": "^0.1.1",
+    "xlsx": "^0.18.5"
+  }
+}
