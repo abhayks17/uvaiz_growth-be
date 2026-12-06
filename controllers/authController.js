@@ -103,7 +103,7 @@ export const getMe = async (req, res) => {
 export const ensureDefaultAdmin = async () => {
   const adminEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
   const adminPassword = (process.env.ADMIN_PASSWORD || '').trim();
-  const adminName = (process.env.ADMIN_NAME || 'Pupa Admin').trim();
+  const adminName = (process.env.ADMIN_NAME || 'Admin').trim();
 
   if (!adminEmail || !adminPassword) {
     return;
