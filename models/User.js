@@ -33,6 +33,10 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    tokenVersion: {
+      type: Number,
+      default: 0,
+    },
     avatar: {
       type: String,
       default: '',
@@ -46,6 +50,11 @@ const userSchema = new mongoose.Schema(
 );
 
 userSchema.pre('save', async function (next) {
+  // Invalidate existing JWTs whenever password changes or account gets disabled
+  if (!this.isNew && (this.isModified('password') || (this.isModified('isDisabled') && this.isDisabled))) {
+    this.tokenVersion = (this.tokenVersion || 0) + 1;
+  }
+
   if (!this.isModified('password')) return next();
   if (/^\$2[aby]\$\d{2}\$/.test(this.password)) return next();
 

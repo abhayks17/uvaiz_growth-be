@@ -72,6 +72,7 @@ export const login = async (req, res) => {
       id: user._id.toString(),
       role: user.role,
       email: user.email,
+      tv: typeof user.tokenVersion === 'number' ? user.tokenVersion : 0,
     });
 
     return res.json({
@@ -98,6 +99,18 @@ export const getMe = async (req, res) => {
     success: true,
     user: req.user,
   });
+};
+
+export const logout = async (req, res) => {
+  try {
+    if (req.user && req.user._id && !req.user.isSpectator) {
+      await User.findByIdAndUpdate(req.user._id, { $inc: { tokenVersion: 1 } });
+    }
+    return res.json({ success: true, message: 'Logged out successfully.' });
+  } catch (err) {
+    console.error('Logout error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to log out.' });
+  }
 };
 
 export const ensureDefaultAdmin = async () => {

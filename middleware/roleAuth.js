@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import PupaOrganization from '../models/PupaOrganization.js';
+import PupaEmployee from '../models/PupaEmployee.js';
 
 export const getJwtSecret = () => {
   const secret = process.env.JWT_SECRET;
@@ -55,7 +56,32 @@ export const authenticate = async (req, res, next) => {
     }
 
     if (user.isDisabled) {
-      return res.status(403).json({ success: false, message: 'Your account has been disabled.' });
+      return res.status(403).json({
+        success: false,
+        accountDisabled: true,
+        message: 'Your account has been disabled.',
+      });
+    }
+
+    // Reject legacy tokens without tv claim or tokens invalidated by logout/password change/disable
+    const currentTv = typeof user.tokenVersion === 'number' ? user.tokenVersion : 0;
+    if (typeof decoded.tv !== 'number' || decoded.tv !== currentTv) {
+      return res.status(401).json({
+        success: false,
+        tokenRevoked: true,
+        message: 'Session has been invalidated. Please log in again.',
+      });
+    }
+
+    // Ensure employee accounts still have an active profile
+    if (user.role === 'employee') {
+      const emp = await PupaEmployee.findOne({ userId: user._id }).select('active').lean();
+      if (!emp || emp.active === false) {
+        return res.status(401).json({
+          success: false,
+          message: 'Client profile is inactive or removed. Please contact your administrator.',
+        });
+      }
     }
 
     req.user = user;

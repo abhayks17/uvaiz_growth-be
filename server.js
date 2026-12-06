@@ -14,10 +14,22 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// CORS configuration
+app.disable('x-powered-by');
+
+// Basic security headers
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
+  next();
+});
+
+// Strict CORS configuration
 const defaultOrigins = [
   'https://growth-fe.vercel.app',
   'http://localhost:5173',
+  'http://127.0.0.1:5173',
 ];
 const envOrigins = (process.env.CLIENT_URL || '')
   .split(',')
@@ -31,7 +43,7 @@ const corsOptions = {
     if (!cleanOrigin || allowedOrigins.includes('*') || allowedOrigins.includes(cleanOrigin)) {
       return callback(null, true);
     }
-    return callback(null, true);
+    return callback(new Error(`CORS blocked for origin: ${origin}`));
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
