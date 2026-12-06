@@ -141,6 +141,16 @@ const ensureClientConfig = async (employee) => {
   return config;
 };
 
+const getOrgTaskLimits = async (organizationId) => {
+  const org = await PupaOrganization.findById(organizationId)
+    .select('dailyTaskProgram.generalTaskLimits')
+    .lean();
+  const raw = org?.dailyTaskProgram?.generalTaskLimits || {};
+  const personal = Math.min(30, Math.max(2, Number(raw.personal) || 5));
+  const professional = Math.min(30, Math.max(1, Number(raw.professional) || 5));
+  return { personal, professional };
+};
+
 const buildTrackerReport = async (config, employee, { from = null, to = null } = {}) => {
   const todayDateStr = toYmd(new Date());
   const clientStartDate = isValidYmd(config.startDate)
@@ -169,7 +179,7 @@ const buildTrackerReport = async (config, employee, { from = null, to = null } =
     fromDate = addDaysToYmd(toDate, -179);
   }
 
-  const [logs, todayLogDoc, totalDaysSubmittedAllTime] = await Promise.all([
+  const [logs, todayLogDoc, totalDaysSubmittedAllTime, taskLimits] = await Promise.all([
     GeneralClientHabitLog.find({
       employeeId: employee._id,
       dateStr: { $gte: fromDate, $lte: toDate },
@@ -181,6 +191,7 @@ const buildTrackerReport = async (config, employee, { from = null, to = null } =
       dateStr: todayDateStr,
     }).lean(),
     GeneralClientHabitLog.countDocuments({ employeeId: employee._id }),
+    getOrgTaskLimits(employee.organizationId),
   ]);
 
   const logByDate = new Map();
@@ -347,6 +358,7 @@ const buildTrackerReport = async (config, employee, { from = null, to = null } =
     },
     categories: sortedCategories.filter((c) => !c.archived),
     tasks: sortedTasks.filter((t) => !t.archived),
+    taskLimits,
     dateColumns,
     categoryReports,
     taskReports,
@@ -446,14 +458,30 @@ export const updateGeneralClientConfig = async (req, res) => {
     }
 
     if (addTask && addTask.categoryKey && addTask.title && addTask.title.trim()) {
-      const catExists = config.categories.some((c) => c.key === addTask.categoryKey && !c.archived);
-      if (!catExists) {
+      const cat = config.categories.find((c) => c.key === addTask.categoryKey && !c.archived);
+      if (!cat) {
         return res.status(400).json({ success: false, message: 'Selected category does not exist.' });
       }
+      const limits = await getOrgTaskLimits(employee.organizationId);
+      const maxForDomain =
+        addTask.categoryKey === 'personal'
+          ? limits.personal
+          : addTask.categoryKey === 'professional'
+            ? limits.professional
+            : 5;
+
       const taskTitle = addTask.title.trim().toUpperCase();
       const catTaskCount = config.tasks.filter(
         (t) => t.categoryKey === addTask.categoryKey && !t.archived
       ).length;
+
+      if (catTaskCount >= maxForDomain) {
+        return res.status(400).json({
+          success: false,
+          message: `Maximum ${maxForDomain} tasks allowed in ${cat.name}. Remove a task first to add another.`,
+        });
+      }
+
       config.tasks.push({
         key: slugifyKey(taskTitle, 'task'),
         categoryKey: addTask.categoryKey,
@@ -809,9 +837,12 @@ export const getAdminGeneralClients = async (req, res) => {
       })
     );
 
+    const taskLimits = await getOrgTaskLimits(orgId);
+
     return res.json({
       success: true,
       organization: org,
+      taskLimits,
       broadcastCount,
       clients: enrichedClients,
     });
@@ -1015,6 +1046,65 @@ export const deleteAdminClientSpacePost = async (req, res) => {
     return res.json({ success: true, message: 'Post deleted.' });
   } catch (err) {
     console.error('Error deleting admin client space post:', err);
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+export const getAdminGeneralDailyTaskSettings = async (req, res) => {
+  try {
+    const { orgId } = req.params;
+    const taskLimits = await getOrgTaskLimits(orgId);
+    return res.json({ success: true, taskLimits });
+  } catch (err) {
+    console.error('Error fetching general daily task settings:', err);
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+export const updateAdminGeneralDailyTaskSettings = async (req, res) => {
+  try {
+    const { orgId } = req.params;
+    const rawPersonal = Number(req.body.personal);
+    const rawProfessional = Number(req.body.professional);
+
+    if (!Number.isFinite(rawPersonal) || rawPersonal < 2 || rawPersonal > 30) {
+      return res.status(400).json({
+        success: false,
+        message: 'Personal max tasks must be between 2 and 30 (READ and HEALTH are always included).',
+      });
+    }
+    if (!Number.isFinite(rawProfessional) || rawProfessional < 1 || rawProfessional > 30) {
+      return res.status(400).json({
+        success: false,
+        message: 'Professional max tasks must be between 1 and 30.',
+      });
+    }
+
+    const personal = Math.round(rawPersonal);
+    const professional = Math.round(rawProfessional);
+
+    const org = await PupaOrganization.findByIdAndUpdate(
+      orgId,
+      {
+        $set: {
+          'dailyTaskProgram.generalTaskLimits.personal': personal,
+          'dailyTaskProgram.generalTaskLimits.professional': professional,
+        },
+      },
+      { new: true }
+    ).lean();
+
+    if (!org) {
+      return res.status(404).json({ success: false, message: 'Organisation not found.' });
+    }
+
+    return res.json({
+      success: true,
+      message: 'Daily task limits updated.',
+      taskLimits: { personal, professional },
+    });
+  } catch (err) {
+    console.error('Error updating general daily task settings:', err);
     return res.status(500).json({ success: false, message: err.message });
   }
 };

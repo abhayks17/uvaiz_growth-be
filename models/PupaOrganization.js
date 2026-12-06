@@ -70,6 +70,20 @@ const PupaOrganizationSchema = new mongoose.Schema({
       type: Boolean,
       default: true,
     },
+    generalTaskLimits: {
+      personal: {
+        type: Number,
+        default: 5,
+        min: 2,
+        max: 30,
+      },
+      professional: {
+        type: Number,
+        default: 5,
+        min: 1,
+        max: 30,
+      },
+    },
   },
   programCoordinators: [
     {

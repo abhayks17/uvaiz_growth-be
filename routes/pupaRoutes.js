@@ -81,6 +81,8 @@ import {
   commentClientSpaceAsClient,
   deleteClientSpacePostAsClient,
   getAdminGeneralClients,
+  getAdminGeneralDailyTaskSettings,
+  updateAdminGeneralDailyTaskSettings,
   getAdminClientTracker,
   updateAdminClientStartDate,
   getAdminClientSpace,
@@ -211,6 +213,8 @@ router.delete('/general/client-space/:postId', authenticate, authorize('employee
 
 // --- Admin General Clients: Client Selector, Growth Report & Client Space ---
 router.get('/admin/general/:orgId/clients', authenticate, authorize('admin', 'faculty'), getAdminGeneralClients);
+router.get('/admin/general/:orgId/daily-task-settings', authenticate, authorize('admin', 'faculty'), getAdminGeneralDailyTaskSettings);
+router.put('/admin/general/:orgId/daily-task-settings', authenticate, authorize('admin', 'faculty'), updateAdminGeneralDailyTaskSettings);
 router.get('/admin/general/:orgId/clients/:employeeId/tracker', authenticate, authorize('admin', 'faculty'), getAdminClientTracker);
 router.put('/admin/general/:orgId/clients/:employeeId/start-date', authenticate, authorize('admin', 'faculty'), updateAdminClientStartDate);
 router.get('/admin/general/:orgId/client-space/:employeeId', authenticate, authorize('admin', 'faculty'), getAdminClientSpace);

@@ -22,16 +22,9 @@ export const DEFAULT_GENERAL_CATEGORIES = [
 ];
 
 export const DEFAULT_GENERAL_TASKS = [
-  // PERSONAL (from reference image 1)
+  // PERSONAL (hardcoded defaults: READ and HEALTH only)
   { key: 'read', categoryKey: 'personal', title: 'READ', isDefault: true, order: 0, archived: false },
-  { key: 'instagram', categoryKey: 'personal', title: 'INSTAGRAM', isDefault: true, order: 1, archived: false },
-  { key: 'linkedin', categoryKey: 'personal', title: 'LINKEDIN', isDefault: true, order: 2, archived: false },
-  { key: 'health', categoryKey: 'personal', title: 'HEALTH', isDefault: true, order: 3, archived: false },
-  { key: 'book', categoryKey: 'personal', title: 'BOOK', isDefault: true, order: 4, archived: false },
-  // PROFESSIONAL (from reference image 1)
-  { key: 'learn_psychology', categoryKey: 'professional', title: 'LEARN PSYCHOLOGY', isDefault: true, order: 0, archived: false },
-  { key: 'learn_coaching', categoryKey: 'professional', title: 'LEARN COACHING', isDefault: true, order: 1, archived: false },
-  { key: 'learn_on_organization', categoryKey: 'professional', title: 'LEARN ON ORGANIZATION', isDefault: true, order: 2, archived: false },
+  { key: 'health', categoryKey: 'personal', title: 'HEALTH', isDefault: true, order: 1, archived: false },
 ];
 
 const CategorySchema = new mongoose.Schema(
