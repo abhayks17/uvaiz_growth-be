@@ -116,7 +116,7 @@ export const ensureDefaultAdmin = async () => {
       existing.role = 'admin';
       changed = true;
     }
-    if (process.env.ADMIN_NAME && existing.name !== adminName) {
+    if (!existing.name && adminName) {
       existing.name = adminName;
       changed = true;
     }
