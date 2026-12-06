@@ -69,6 +69,7 @@ app.use((err, _req, res, _next) => {
 
 const startServer = async () => {
   try {
+
     await connectDB();
     await ensureDefaultAdmin();
     app.listen(PORT, () => {
